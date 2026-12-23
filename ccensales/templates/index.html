@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Gestión de Códigos Censales</title>
+<style>
+:root { color-scheme: light; --azul: #1f4e79; --borde: #c9d2dc; --gris: #55606c; }
+* { box-sizing: border-box; }
+body { margin: 0; font: 16px/1.5 system-ui, sans-serif; color: #1c2630; background: #f5f7f9; }
+main { max-width: 960px; margin: 0 auto; padding: 24px 16px 48px; }
+h1 { font-size: 1.6rem; margin: 0 0 4px; color: var(--azul); }
+h2 { font-size: 1.15rem; margin: 0 0 8px; }
+section { background: #fff; border: 1px solid var(--borde); border-radius: 8px; padding: 16px; margin-top: 16px; }
+label { font-weight: 600; }
+textarea { width: 100%; min-height: 130px; margin: 6px 0; padding: 10px; font: inherit; border: 1px solid var(--borde); border-radius: 6px; }
+select { font: inherit; padding: 6px; max-width: 100%; }
+button { font: inherit; padding: 8px 16px; border: 1px solid var(--azul); border-radius: 6px; background: var(--azul); color: #fff; cursor: pointer; }
+button.sec { background: #fff; color: var(--azul); }
+button:disabled { opacity: .5; cursor: default; }
+.fila { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; margin-top: 8px; }
+.nota { color: var(--gris); font-size: .9rem; margin: 4px 0; }
+#mensaje:not(:empty) { margin-top: 16px; padding: 10px 14px; border-radius: 6px; background: #e8f0f8; }
+#mensaje.error { background: #fdeaea; color: #8c1d1d; }
+.tabla { overflow: auto; max-height: 480px; margin-top: 12px; }
+table { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums; }
+th, td { padding: 6px 10px; text-align: left; border-bottom: 1px solid var(--borde); white-space: nowrap; }
+th { position: sticky; top: 0; background: #eaf0f6; }
+.num { text-align: right; }
+[hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<main>
+<h1>Gestión de Códigos Censales</h1>
+<p class="nota">Secciones censales y población por municipio. Fuente: INE, Censo Anual de Población.</p>
+<div class="fila"><span id="estado" class="nota"></span><button id="actualizar" class="sec">Descargar datos del INE</button></div>
+<div id="mensaje" role="status" aria-live="polite"></div>
+
+<section id="entrada" hidden>
+  <label for="municipios">Municipios</label>
+  <p class="nota">Uno por línea, por nombre o por código INE de cinco cifras.</p>
+  <textarea id="municipios" placeholder="Alcalá de Henares&#10;Guadalajara&#10;28079"></textarea>
+  <div class="fila"><label for="anio">Año</label><select id="anio"></select><button id="consultar">Consultar</button></div>
+</section>
+
+<section id="dudas" hidden>
+  <h2>Municipios por aclarar</h2>
+  <div id="lista-dudas"></div>
+  <div class="fila"><button id="confirmar">Continuar</button></div>
+</section>
+
+<section id="resultado" hidden>
+  <div class="fila"><h2 id="titulo"></h2><button id="excel">Descargar Excel</button></div>
+  <div class="tabla"><table><thead><tr><th>Municipio</th><th>Distrito</th><th>Sección</th><th>Código</th><th class="num">Población</th></tr></thead><tbody id="cuerpo"></tbody></table></div>
+</section>
+</main>
+<script>
+const $ = id => document.getElementById(id);
+let resueltos = [], consulta = null;
+
+function mensaje(texto, error = false) {
+  $("mensaje").textContent = texto;
+  $("mensaje").className = error ? "error" : "";
+}
+async function pedir(url, datos) {
+  const r = await fetch(url, datos === undefined ? {} : {
+    method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(datos)});
+  if (!r.ok) throw new Error((await r.json().catch(() => ({}))).error || "Error del servidor.");
+  return r;
+}
+async function ejecutar(boton, texto, tarea) {
+  boton.disabled = true; mensaje(texto);
+  try { await tarea(); } catch (e) { mensaje(e.message, true); } finally { boton.disabled = false; }
+}
+function mostrarEstado(e) {
+  $("estado").textContent = "Datos descargados el " + new Date(e.descarga).toLocaleDateString("es-ES") + ".";
+  $("actualizar").textContent = "Actualizar datos del INE";
+  $("anio").replaceChildren(...e.anios.map(a => new Option(a, a)));
+  $("entrada").hidden = false;
+}
+async function cargarSecciones() {
+  $("dudas").hidden = true;
+  if (!resueltos.length) { mensaje("No hay ningún municipio seleccionado.", true); return; }
+  const peticion = {codigos: [...new Set(resueltos)], anio: Number($("anio").value)};
+  const d = await (await pedir("/api/secciones", peticion)).json();
+  consulta = peticion;
+  const n = x => x.toLocaleString("es-ES", {useGrouping: "always"});
+  const filas = d.municipios.flatMap(m => m.secciones.map(s => {
+    const tr = document.createElement("tr");
+    [m.nombre, s.distrito, s.seccion, s.codigo, n(s.poblacion)].forEach((v, i) => {
+      const td = tr.insertCell(); td.textContent = v; if (i === 4) td.className = "num";
+    });
+    return tr;
+  }));
+  $("cuerpo").replaceChildren(...filas);
+  $("titulo").textContent = `${n(filas.length)} secciones de ${d.municipios.length} municipio(s), ${d.anio}`;
+  $("resultado").hidden = false;
+  const vacios = d.municipios.filter(m => !m.secciones.length).map(m => m.nombre);
+  mensaje(vacios.length ? "Sin secciones publicadas para ese año: " + vacios.join("; ") : "");
+}
+$("actualizar").onclick = e => ejecutar(e.target, "Descargando los datos del INE. Tarda unos 3 minutos…", async () => {
+  mostrarEstado(await (await pedir("/api/actualizar", {})).json()); mensaje("Datos actualizados.");
+});
+$("consultar").onclick = e => ejecutar(e.target, "Consultando…", async () => {
+  $("resultado").hidden = $("dudas").hidden = true;
+  const textos = $("municipios").value.split("\n").map(t => t.trim()).filter(Boolean);
+  const res = await (await pedir("/api/buscar", {municipios: textos})).json();
+  resueltos = []; const dudas = [];
+  for (const r of res) (r.exacta && r.candidatos.length === 1) ? resueltos.push(r.candidatos[0].codigo) : dudas.push(r);
+  if (!dudas.length) return cargarSecciones();
+  $("lista-dudas").replaceChildren(...dudas.map((r, i) => {
+    const div = document.createElement("div"); div.className = "fila";
+    const l = document.createElement("label"); l.textContent = r.texto; div.append(l);
+    if (r.candidatos.length) {
+      const s = document.createElement("select"); s.id = l.htmlFor = "duda" + i;
+      s.append(new Option("Omitir", ""), ...r.candidatos.map(c => new Option(`${c.nombre} (${c.provincia}, ${c.codigo})`, c.codigo)));
+      div.append(s);
+    } else div.append("No encontrado: se omitirá.");
+    return div;
+  }));
+  $("dudas").hidden = false; mensaje("");
+});
+$("confirmar").onclick = e => ejecutar(e.target, "Consultando…", () => {
+  document.querySelectorAll("#lista-dudas select").forEach(s => s.value && resueltos.push(s.value));
+  return cargarSecciones();
+});
+$("excel").onclick = e => ejecutar(e.target, "Generando el Excel…", async () => {
+  const r = await pedir("/api/excel", consulta);
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(await r.blob());
+  a.download = `secciones_censales_${consulta.anio}.xlsx`; a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 10000); mensaje("");
+});
+pedir("/api/estado").then(r => r.json()).then(mostrarEstado)
+  .catch(() => mensaje("Descarga los datos del INE para empezar."));
+</script>
+</body>
+</html>

@@ -11,8 +11,16 @@ Lee este archivo completo al empezar cada sesión.
 
 ## 1. Descripción del proyecto
 
-[PENDIENTE DE DEFINIR: qué son los códigos censales en este proyecto, qué debe
-hacer la herramienta, de dónde salen los datos y quién la usará]
+Herramienta web para trabajar con secciones censales. Primer paso: el usuario
+introduce una serie de municipios y descarga un Excel con sus secciones
+censales, los códigos y la población.
+
+- **Fuente:** INE, Censo Anual de Población, tabla 65032. Se descarga completa y
+  se consulta en una copia local (`datos/`, fuera de Git).
+- **Código:** `ccensales/` (`ine.py`, datos; `excel.py`, libro de Excel;
+  `app.py`, servidor web; `templates/`, interfaz).
+- **Pruebas:** `python -m pytest`
+- Los códigos se tratan siempre como texto, para conservar los ceros iniciales.
 
 ## 2. Estilo
 
