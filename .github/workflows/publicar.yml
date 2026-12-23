@@ -3,8 +3,6 @@ name: Publicar la web
 on:
   push:
     branches: [main]
-  schedule:
-    - cron: "17 3 5 * *" # Día 5 de cada mes: actualiza los datos del INE
   workflow_dispatch: # Manual: actualiza los datos del INE
 
 concurrency:

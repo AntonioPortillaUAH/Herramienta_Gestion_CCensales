@@ -27,8 +27,8 @@ pago (por ejemplo, GitHub Pro).
   fichero y ejecuta `generar_datos.py`.
 - **Densidad:** población / km².
 - Se omiten las secciones que no existen en el año elegido.
-- **Actualización:** automática el día 5 de cada mes. Para hacerla a mano:
-  **Actions → Publicar la web → Run workflow**. Si los datos nuevos no cuadran,
+- **Actualización:** solo a mano, desde **Actions → Publicar la web → Run
+  workflow**. Si los datos nuevos no cuadran,
   no se publican y se mantienen los anteriores.
 
 ## Uso en local
