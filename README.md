@@ -1,26 +1,18 @@
 # Herramienta de Gestión de Códigos Censales
 
-Aplicación web que, a partir de una lista de municipios, obtiene del INE sus
-secciones censales con los códigos y la población, y los descarga en Excel.
+Web que, a partir de una lista de municipios, muestra sus secciones censales con
+los códigos y la población, y las descarga en Excel. Funciona por completo en el
+navegador: los municipios que se consultan no se envían a ningún servidor.
 
-## Instalación y uso
+## Publicación en GitHub Pages
 
-Requiere Python 3.10 o posterior.
+1. En el repositorio, **Settings → Pages → Build and deployment → Source**, elige
+   **GitHub Actions**.
+2. Cada cambio en `main` publica la web en
+   <https://antonioportillauah.github.io/Herramienta_Gestion_CCensales/>.
 
-```bash
-pip install -r requirements.txt
-```
-
-```bash
-python -m ccensales.app
-```
-
-Abre <http://127.0.0.1:5000>. La primera vez, pulsa «Descargar datos del INE»:
-la tabla completa ocupa unos 250 MB y tarda unos 3 minutos. Después, las
-consultas son inmediatas. Repite la descarga cuando el INE publique datos nuevos.
-
-La aplicación solo es accesible desde el propio ordenador y no tiene control de
-acceso.
+GitHub Pages requiere que el repositorio sea público o, si es privado, un plan de
+pago (por ejemplo, GitHub Pro).
 
 ## Datos
 
@@ -30,13 +22,26 @@ acceso.
 - **Código de sección (10 cifras):** provincia (2), municipio (3), distrito (2) y
   sección (3).
 - Se omiten las secciones sin dato en el año elegido.
+- **Actualización:** automática el día 5 de cada mes. Para hacerla a mano:
+  **Actions → Publicar la web → Run workflow**. Si los datos nuevos no cuadran,
+  no se publican y se mantienen los anteriores.
+
+## Uso en local
+
+```bash
+python -m http.server -d web
+```
+
+Abre <http://localhost:8000>.
 
 ## Pruebas
 
 ```bash
-pip install pytest
+python -m pytest
 ```
 
 ```bash
-python -m pytest
+node --test tests/web.test.mjs
 ```
+
+La web incluye [ExcelJS](https://github.com/exceljs/exceljs) 4.4.0 (licencia MIT).

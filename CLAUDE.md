@@ -15,11 +15,13 @@ Herramienta web para trabajar con secciones censales. Primer paso: el usuario
 introduce una serie de municipios y descarga un Excel con sus secciones
 censales, los códigos y la población.
 
-- **Fuente:** INE, Censo Anual de Población, tabla 65032. Se descarga completa y
-  se consulta en una copia local (`datos/`, fuera de Git).
-- **Código:** `ccensales/` (`ine.py`, datos; `excel.py`, libro de Excel;
-  `app.py`, servidor web; `templates/`, interfaz).
-- **Pruebas:** `python -m pytest`
+- **Fuente:** INE, Censo Anual de Población, tabla 65032. `generar_datos.py` la
+  descarga y genera los JSON de `web/datos/`, que se guardan en Git.
+- **Web:** `web/`, estática, para GitHub Pages: no puede haber código de servidor.
+  `js/censo.js`, búsqueda y consulta; `js/excel.js`, libro de Excel; `js/app.js`,
+  interfaz.
+- **Publicación:** `.github/workflows/publicar.yml`, al subir a `main`.
+- **Pruebas:** `python -m pytest` y `node --test tests/web.test.mjs`
 - Los códigos se tratan siempre como texto, para conservar los ceros iniciales.
 
 ## 2. Estilo

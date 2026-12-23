@@ -1,0 +1,59 @@
+name: Publicar la web
+
+on:
+  push:
+    branches: [main]
+  schedule:
+    - cron: "17 3 5 * *" # Día 5 de cada mes: actualiza los datos del INE
+  workflow_dispatch: # Manual: actualiza los datos del INE
+
+concurrency:
+  group: publicar
+
+permissions:
+  contents: read
+
+jobs:
+  preparar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+      - name: Actualizar los datos del INE
+        if: github.event_name != 'push'
+        run: python generar_datos.py
+      - name: Probar
+        run: |
+          pip install -q pytest
+          python -m pytest -q
+          node --test tests/web.test.mjs
+      - name: Guardar los datos actualizados
+        if: github.event_name != 'push' && github.ref == 'refs/heads/main'
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add web/datos
+          git commit -m "Actualizar los datos del INE"
+          git push
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: web
+
+  publicar:
+    needs: preparar
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.despliegue.outputs.page_url }}
+    steps:
+      - id: despliegue
+        uses: actions/deploy-pages@v5
