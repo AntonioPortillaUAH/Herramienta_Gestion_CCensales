@@ -38,11 +38,23 @@ test("todas las secciones suman la población de su municipio", () => {
       codigos.push(c);
       indice.anios.forEach((_, i) => {
         const {poblacion, secciones} = seccionesDe(c, datos, i);
+        for (const s of secciones) {
+          assert.ok(s.km2 > 0, s.codigo);
+          assert.equal(s.densidad, s.poblacion / s.km2);
+        }
         assert.equal(secciones.reduce((s, x) => s + x.poblacion, 0), poblacion ?? 0, c);
       });
     }
   }
   assert.deepEqual(codigos.sort(), Object.keys(indice.municipios).sort());
+});
+
+test("superficie total de las provincias, frente a la oficial (km²)", () => {
+  for (const [provincia, oficial] of [["28", 8028], ["35", 4066], ["38", 3381], ["08", 7728]]) {
+    const datos = leer(provincia);
+    const km2 = Object.keys(datos).flatMap(c => seccionesDe(c, datos, 0).secciones).reduce((s, x) => s + x.km2, 0);
+    assert.ok(Math.abs(km2 / oficial - 1) < 0.01, `${provincia}: ${km2}`);
+  }
 });
 
 test("Excel", async () => {
@@ -54,6 +66,6 @@ test("Excel", async () => {
   assert.equal(ws.rowCount, m.secciones.length + 1);
   assert.deepEqual(ws.getRow(2).values.slice(1),
     ["Alicante/Alacant", "03014", "Alicante/Alacant", "01", m.secciones[0].seccion, m.secciones[0].codigo,
-     m.secciones[0].poblacion]);
+     m.secciones[0].poblacion, m.secciones[0].km2, m.secciones[0].densidad]);
   assert.equal(libro.getWorksheet("Resumen").getCell("E2").value, m.poblacion);
 });

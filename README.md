@@ -1,7 +1,7 @@
 # Herramienta de Gestión de Códigos Censales
 
 Web que, a partir de una lista de municipios, muestra sus secciones censales con
-los códigos y la población, y las descarga en Excel. Funciona por completo en el
+los códigos, la población, la superficie y la densidad, y las descarga en Excel. Funciona por completo en el
 navegador: los municipios que se consultan no se envían a ningún servidor.
 
 ## Publicación en GitHub Pages
@@ -21,7 +21,12 @@ pago (por ejemplo, GitHub Pro).
   enero de cada año, desde 2021.
 - **Código de sección (10 cifras):** provincia (2), municipio (3), distrito (2) y
   sección (3).
-- Se omiten las secciones sin dato en el año elegido.
+- **Superficie:** calculada a partir de la cartografía de secciones censales del INE
+  del mismo año, en una proyección que conserva las áreas (EPSG:3035).
+  `superficies.csv` guarda las medidas, en m². Para volver a medir, borra el
+  fichero y ejecuta `generar_datos.py`.
+- **Densidad:** población / km².
+- Se omiten las secciones que no existen en el año elegido.
 - **Actualización:** automática el día 5 de cada mes. Para hacerla a mano:
   **Actions → Publicar la web → Run workflow**. Si los datos nuevos no cuadran,
   no se publican y se mantienen los anteriores.
@@ -33,6 +38,16 @@ python -m http.server -d web
 ```
 
 Abre <http://localhost:8000>.
+
+## Actualizar los datos en local
+
+```bash
+pip install -r requirements.txt
+```
+
+```bash
+python generar_datos.py
+```
 
 ## Pruebas
 

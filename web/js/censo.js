@@ -44,13 +44,17 @@ export function crearBuscador(indice) {
 
 // Secciones de un municipio que existen en el año indicado.
 export function seccionesDe(codigo, datosProvincia, posicionAnio) {
-  const {total, secciones} = datosProvincia[codigo];
+  const {total, secciones, m2} = datosProvincia[codigo];
   return {
     poblacion: total[posicionAnio],
     secciones: Object.entries(secciones)
       .filter(([, poblacion]) => poblacion[posicionAnio] !== null)
-      .map(([c, poblacion]) => (
-        {codigo: codigo + c, distrito: c.slice(0, 2), seccion: c.slice(2), poblacion: poblacion[posicionAnio]}))
+      .map(([c, valores]) => {
+        const poblacion = valores[posicionAnio], metros = m2[c][posicionAnio];
+        const km2 = metros === null ? null : metros / 1e6;
+        return {codigo: codigo + c, distrito: c.slice(0, 2), seccion: c.slice(2), poblacion, km2,
+                densidad: km2 ? poblacion / km2 : null};
+      })
       .sort((a, b) => a.codigo < b.codigo ? -1 : 1),
   };
 }

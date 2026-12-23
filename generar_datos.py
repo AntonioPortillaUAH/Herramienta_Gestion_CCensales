@@ -4,7 +4,7 @@ Fuente: Censo Anual de Población, resultados por secciones censales, tabla 6503
 El INE solo la ofrece como descarga completa (unos 250 MB).
 
 Uso:  python generar_datos.py [tabla.csv]
-Sin argumento, descarga la tabla. Solo usa la biblioteca estándar.
+Sin argumento, descarga la tabla. Las superficies salen de superficies.py.
 """
 import csv
 import json
@@ -16,6 +16,8 @@ import urllib.request
 from collections import defaultdict
 from datetime import datetime, timezone
 from pathlib import Path
+
+import superficies
 
 URL_CSV = "https://www.ine.es/jaxiT3/files/t/es/csv_bdsc/65032.csv?nocab=1"
 DESTINO = Path(__file__).resolve().parent / "web" / "datos"
@@ -80,10 +82,24 @@ def comprobar(municipios, pob_mun, pob_sec, anios):
                 raise ErrorINE(f"La población de {mun} en {anio} no cuadra con sus secciones.")
 
 
-def generar(ruta_csv, destino=DESTINO):
+def cruzar(pob_sec, m2):
+    """Toda sección habitada debe tener superficie. Las que tienen 0 habitantes y
+    no figuran en la cartografía de ese año están suprimidas: se dejan sin dato."""
+    for secciones in pob_sec.values():
+        for sec, poblacion in secciones.items():
+            for anio, habitantes in poblacion.items():
+                if anio in m2 and habitantes is not None and sec not in m2[anio]:
+                    if habitantes:
+                        raise ErrorINE(f"La sección {sec} no figura en la cartografía de {anio}.")
+                    poblacion[anio] = None
+
+
+def generar(ruta_csv, destino=DESTINO, obtener_superficies=superficies.obtener):
     provincias, municipios, pob_mun, pob_sec = leer(ruta_csv)
     anios = sorted({a for p in pob_mun.values() for a in p}, reverse=True)
     comprobar(municipios, pob_mun, pob_sec, anios)
+    m2 = obtener_superficies(anios)
+    cruzar(pob_sec, m2)
 
     def escribir(nombre, datos):
         texto = json.dumps(datos, ensure_ascii=False, separators=(",", ":"))
@@ -98,7 +114,8 @@ def generar(ruta_csv, destino=DESTINO):
     for mun in sorted(municipios):
         por_provincia[mun[:2]][mun] = {
             "total": [pob_mun[mun].get(a) for a in anios],
-            "secciones": {s[5:]: [p.get(a) for a in anios] for s, p in sorted(pob_sec[mun].items())}}
+            "secciones": {s[5:]: [p.get(a) for a in anios] for s, p in sorted(pob_sec[mun].items())},
+            "m2": {s[5:]: [m2.get(a, {}).get(s) for a in anios] for s in sorted(pob_sec[mun])}}
     for prov, datos in por_provincia.items():
         escribir(f"{prov}.json", datos)
     escribir("indice.json", {

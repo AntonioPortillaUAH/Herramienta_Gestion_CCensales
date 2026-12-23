@@ -2,7 +2,8 @@ import {crearBuscador, seccionesDe} from "./censo.js";
 import {crearLibro} from "./excel.js";
 
 const $ = id => document.getElementById(id);
-const numero = x => x.toLocaleString("es-ES", {useGrouping: "always"});
+const numero = (x, decimales = 0) => x === null ? "—" : x.toLocaleString("es-ES",
+  {useGrouping: "always", minimumFractionDigits: decimales, maximumFractionDigits: decimales});
 let indice, buscar, resueltos = [], consulta = null;
 
 function mensaje(texto, error = false) {
@@ -39,7 +40,9 @@ async function mostrarSecciones() {
   const filas = municipios.flatMap(m => m.secciones.map(s => {
     const tr = document.createElement("tr");
     [m.nombre, s.distrito, s.seccion, s.codigo].forEach(v => { tr.insertCell().textContent = v; });
-    const td = tr.insertCell(); td.textContent = numero(s.poblacion); td.className = "num";
+    [numero(s.poblacion), numero(s.km2, 4), numero(s.densidad, 1)].forEach(v => {
+      const td = tr.insertCell(); td.textContent = v; td.className = "num";
+    });
     return tr;
   }));
   $("cuerpo").replaceChildren(...filas);

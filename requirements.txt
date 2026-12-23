@@ -1,0 +1,2 @@
+pyproj>=3.6
+pyshp>=2.3

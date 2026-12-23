@@ -13,10 +13,12 @@ Lee este archivo completo al empezar cada sesión.
 
 Herramienta web para trabajar con secciones censales. Primer paso: el usuario
 introduce una serie de municipios y descarga un Excel con sus secciones
-censales, los códigos y la población.
+censales, los códigos, la población, la superficie (km²) y la densidad.
 
 - **Fuente:** INE, Censo Anual de Población, tabla 65032. `generar_datos.py` la
   descarga y genera los JSON de `web/datos/`, que se guardan en Git.
+- **Superficies:** `superficies.py` las mide sobre la cartografía del INE de cada año
+  y las guarda en `superficies.csv` (m²).
 - **Web:** `web/`, estática, para GitHub Pages: no puede haber código de servidor.
   `js/censo.js`, búsqueda y consulta; `js/excel.js`, libro de Excel; `js/app.js`,
   interfaz.
