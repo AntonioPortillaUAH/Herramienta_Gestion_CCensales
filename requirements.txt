@@ -1,2 +1,4 @@
+lxml>=5.0
 pyproj>=3.6
 pyshp>=2.3
+shapely>=2.0
