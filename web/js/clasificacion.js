@@ -1,7 +1,10 @@
 // Pestaña «Clasificación del suelo».
 import {clase, porcentajeUrbano} from "./catastro.js";
+import {leerJson} from "./datos.js";
 import {partes} from "./division.js";
 import {crearMapa} from "./mapa.js";
+import {comun, restar} from "./poligonos.js";
+import {ofrecerDivision} from "./union.js";
 
 const $ = id => document.getElementById(id);
 const COLORES = {Urbano: "#c9c9c9", Suburbano: "#257de0", Mixto: "#f47230", Rural: "#00b894", "Sin datos": "#ffffff"};
@@ -76,16 +79,10 @@ function procesar(ficheroParcelas, ficheroEdificios) {
   });
 }
 
-async function leerDatos(nombre) {
-  const r = await fetch(`datos/${nombre}.json`, {cache: "no-cache"}).catch(() => null);
-  if (!r?.ok) throw new Error("No se han podido cargar los datos de población.");
-  return r.json();
-}
-
 async function analizarMunicipio(parcelas, edificios) {
   if (anterior?.parcelas === parcelas && anterior.edificios === edificios) return anterior;
   const {municipio, anio, secciones} = await procesar(parcelas, edificios);
-  const [indice, provincia] = await Promise.all([leerDatos("indice"), leerDatos(municipio.slice(0, 2))]);
+  const [indice, provincia] = await Promise.all([leerJson("datos/indice"), leerJson(`datos/${municipio.slice(0, 2)}`)]);
   const i = indice.anios.indexOf(anio), datos = provincia[municipio];
   return anterior = {
     parcelas, edificios, anio, nombre: indice.municipios[municipio], habitantes: datos.total[i],
@@ -102,6 +99,7 @@ $("ejecutar").onclick = async () => {
     const [edificios] = $("edificios").files, [parcelas] = $("parcelas").files;
     if (!edificios || !parcelas) throw new Error("Selecciona el fichero de edificios y el de parcelas.");
     $("resultado-suelo").hidden = $("division").hidden = $("resultado-division").hidden = true;
+    ofrecerDivision(null);
     $("progreso").value = 0; $("progreso").hidden = false;
     estado.textContent = "Procesando…";
     const datos = await analizarMunicipio(parcelas, edificios);
@@ -119,8 +117,8 @@ $("ejecutar").onclick = async () => {
 
 // --- Resultado ---
 
-const dibujarClases = crearMapa($("mapa-suelo"), "titulo-suelo");
-const dibujarDivision = crearMapa($("mapa-division"), "titulo-division");
+const mapaClases = crearMapa($("mapa-suelo"), "titulo-suelo");
+const mapaDivision = crearMapa($("mapa-division"), "titulo-division");
 
 const descripcion = (s, nombre) => `${s.codigo}\n${nombre}\nPoblación: ${cifra(s.poblacion)}`;
 
@@ -148,7 +146,7 @@ function mostrar({nombre, anio}, secciones) {
   rellenarLeyenda("leyenda-suelo", Object.entries(COLORES).map(([c, color]) => [c, color, secciones.filter(s => s.clase === c)]));
   rellenarTabla("cuerpo-suelo", secciones.map(s => [s.codigo, [s.clase, COLORES[s.clase]], porcentaje(porcentajeUrbano(s.medidas)),
     cifra(s.poblacion), numero(s.medidas.viviendas), porcentaje(100 * s.medidas.bajaDensidad / s.medidas.viviendas)]));
-  dibujarClases(secciones.map(s => ({anillos: s.anillos, color: COLORES[s.clase],
+  mapaClases.dibujar(secciones.map(s => ({anillos: s.anillos, color: COLORES[s.clase],
     texto: `${descripcion(s, s.clase)}\nSuelo urbano: ${porcentaje(porcentajeUrbano(s.medidas))}\nViviendas: ${numero(s.medidas.viviendas)}`})));
 }
 
@@ -187,14 +185,14 @@ $("dividir").onclick = () => {
       zonas.push({anillos: s.anillos, color: COLORES[s.clase], texto: descripcion(s, s.clase)});
       continue;
     }
+    s.contornos ??= {_urb: comun(s.division.anillos, s.anillos), _rur: restar(s.anillos, s.division.anillos)};
     const [urbana, rural] = partes(s, p).map(x => {
       const sufijo = x.codigo.slice(-4);
-      return {...x, sufijo, nombre: NOMBRES[sufijo], color: COLORES_PARTES[sufijo]};
+      return {...x, sufijo, anillos: s.contornos[sufijo], nombre: NOMBRES[sufijo], color: COLORES_PARTES[sufijo]};
     });
     divididas.push(urbana, rural);
-    const zona = x => ({color: x.color, texto: `${descripcion(x, x.nombre)}\nSuperficie: ${cifra(x.km2, 4)} km²\nDensidad: ${cifra(x.densidad, 1)} hab./km²`});
-    // La parte urbana se pinta sobre la sección completa.
-    zonas.push({...zona(rural), anillos: s.anillos}, {...zona(urbana), anillos: s.division.anillos, recorte: s.anillos});
+    const zona = x => ({anillos: x.anillos, color: x.color, texto: `${descripcion(x, x.nombre)}\nSuperficie: ${cifra(x.km2, 4)} km²\nDensidad: ${cifra(x.densidad, 1)} hab./km²`});
+    zonas.push(zona(rural), zona(urbana));
   }
   $("titulo-division").textContent = `${anterior.nombre}: ${numero(divididas.length / 2)} secciones mixtas divididas (${anterior.anio})`;
   rellenarLeyenda("leyenda-division", [
@@ -202,5 +200,7 @@ $("dividir").onclick = () => {
     ...Object.keys(NOMBRES).map(n => [`${NOMBRES[n]} (${n})`, COLORES_PARTES[n], divididas.filter(x => x.sufijo === n)])]);
   rellenarTabla("cuerpo-division", divididas.map(x =>
     [x.codigo, [x.nombre, x.color], cifra(x.poblacion), cifra(x.km2, 4), cifra(x.densidad, 1)]));
-  dibujarDivision(zonas);
+  mapaDivision.dibujar(zonas);
+  ofrecerDivision({nombre: anterior.nombre, anio: anterior.anio, zonas: [...enteras, ...divididas].map(
+    ({codigo, anillos, poblacion, km2}) => ({codigo, anillos, poblacion, km2, densidad: poblacion === null ? null : poblacion / km2}))});
 };

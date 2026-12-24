@@ -25,6 +25,9 @@ censales, los códigos, la población, la superficie (km²) y la densidad.
   `js/division.js`, división de las mixtas en `_urb` y `_rur`; `js/proceso.js`,
   ejecución en segundo plano; `js/mapa.js`, mapas; `js/clasificacion.js`, interfaz.
   `geometria.py` genera los límites de `web/secciones/`.
+- **Unión de secciones:** pestaña con el mapa de densidad y la unión manual de secciones
+  contiguas. `js/union.js`, interfaz; `js/calor.js`, escala; `js/poligonos.js`, unión y
+  contigüidad.
 - **Web:** `web/`, estática, para GitHub Pages: no puede haber código de servidor.
   `js/censo.js`, búsqueda y consulta; `js/excel.js`, libro de Excel; `js/app.js`,
   interfaz de la consulta.

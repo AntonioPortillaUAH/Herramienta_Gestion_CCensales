@@ -27,6 +27,14 @@ Después se puede dividir cada sección mixta en una parte urbana (`_urb`) y otr
 (`_rur`). La población se reparte con el porcentaje que se introduce, igual para todas.
 Las calles, los caminos y los cauces se asignan a la parte de la parcela más cercana.
 
+## Unión de secciones
+
+La tercera pestaña muestra un mapa de densidad en 10 tramos, de azul (más baja) a rojo
+(más alta), y permite unir secciones contiguas elegidas a mano. Las secciones salen de
+un municipio o del resultado de la clasificación, con las mixtas divididas. Dos
+secciones son contiguas si comparten al menos 10 m de límite. Las uniones no se guardan
+al cerrar la página.
+
 ## Publicación en GitHub Pages
 
 1. En el repositorio, **Settings → Pages → Build and deployment → Source**, elige
@@ -82,4 +90,5 @@ python -m pytest
 node --test tests/*.test.mjs
 ```
 
-La web incluye [ExcelJS](https://github.com/exceljs/exceljs) 4.4.0 (licencia MIT).
+La web incluye [ExcelJS](https://github.com/exceljs/exceljs) 4.4.0 (licencia MIT)
+y [Clipper](https://www.npmjs.com/package/clipper-lib) 6.4.2 (licencia Boost).

@@ -21,7 +21,7 @@ button:disabled { opacity: .5; cursor: default; }
 .nota { color: var(--gris); font-size: .9rem; margin: 4px 0; }
 #mensaje:not(:empty) { margin-top: 16px; padding: 10px 14px; border-radius: 6px; background: #e8f0f8; }
 #mensaje.error { background: #fdeaea; }
-#mensaje.error, #estado-suelo.error, #estado-division { color: #8c1d1d; }
+#mensaje.error, #estado-suelo.error, #estado-division, #estado-union.error, #seleccion.error { color: #8c1d1d; }
 .tabla { overflow: auto; max-height: 480px; margin-top: 12px; }
 table { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums; }
 th, td { padding: 6px 10px; text-align: left; border-bottom: 1px solid var(--borde); white-space: nowrap; }
@@ -44,6 +44,12 @@ progress { width: 220px; }
 .mapa svg { display: block; width: 100%; height: min(70vh, 560px); background: #fff; border: 1px solid var(--borde); border-radius: 6px; cursor: grab; touch-action: none; }
 .mapa path { stroke: #fff; stroke-width: 1; vector-effect: non-scaling-stroke; fill-rule: evenodd; }
 .mapa path.activa { stroke: #191919; stroke-width: 2; }
+.mapa path.elegida { stroke: #00d84a; stroke-width: 4; }
+.escala { display: grid; grid-template-columns: repeat(auto-fit, minmax(80px, 1fr)); gap: 2px; margin: 8px 0; font-size: .8rem; text-align: center; font-variant-numeric: tabular-nums; }
+.escala span::before { content: ""; display: block; height: 14px; background: var(--c); }
+td.union { white-space: normal; }
+input[type=text] { font: inherit; padding: 6px 10px; min-width: 240px; border: 1px solid var(--borde); border-radius: 6px; }
+button.sec { background: #fff; color: var(--azul); }
 .zoom { position: absolute; top: 8px; right: 8px; display: flex; gap: 4px; }
 .zoom button { padding: 4px 12px; background: #fff; color: var(--azul); }
 .globo { position: absolute; pointer-events: none; padding: 8px 10px; background: #fff; border: 1px solid var(--borde); border-radius: 6px; box-shadow: 0 2px 8px #0002; font-size: .9rem; white-space: pre-line; }
@@ -56,6 +62,7 @@ progress { width: 220px; }
 <div class="pestanas" role="tablist">
   <button role="tab" id="pestana-consulta" aria-controls="panel-consulta" aria-selected="true">Secciones censales</button>
   <button role="tab" id="pestana-suelo" aria-controls="panel-suelo" aria-selected="false" tabindex="-1">Clasificación del suelo</button>
+  <button role="tab" id="pestana-union" aria-controls="panel-union" aria-selected="false" tabindex="-1">Unión de secciones</button>
 </div>
 
 <div id="panel-consulta" role="tabpanel" aria-labelledby="pestana-consulta">
@@ -123,7 +130,33 @@ progress { width: 220px; }
   </div>
 </section>
 </div>
+
+<div id="panel-union" role="tabpanel" aria-labelledby="pestana-union" hidden>
+<p class="nota">Une secciones contiguas de densidad similar. Pulsa en el mapa o en la tabla las que quieras unir.</p>
+<section>
+  <div class="fila">
+    <label for="municipio-union">Municipio</label><input type="text" id="municipio-union" placeholder="Nombre o código INE">
+    <button id="mostrar-union">Mostrar mapa</button>
+    <select id="candidatos-union" aria-label="Municipios encontrados" hidden></select>
+    <button id="usar-division" class="sec" hidden></button>
+  </div>
+  <p id="estado-union" class="nota" role="status"></p>
+</section>
+
+<section id="resultado-union" hidden>
+  <h2 id="titulo-union"></h2>
+  <div class="escala" id="escala" aria-label="Escala de densidad"></div>
+  <p class="nota">Densidad en hab./km². De azul (más baja) a rojo (más alta).</p>
+  <div class="mapa" id="mapa-union"></div>
+  <div class="fila">
+    <button id="unir">Unir selección</button><button id="separar" class="sec">Separar unión</button><button id="limpiar" class="sec">Quitar selección</button>
+  </div>
+  <p id="seleccion" role="status" aria-live="polite"></p>
+  <div class="tabla"><table><thead><tr><th></th><th>Sección</th><th class="num">Población</th><th class="num">km²</th><th class="num">Densidad (hab./km²)</th></tr></thead><tbody id="cuerpo-union"></tbody></table></div>
+</section>
+</div>
 </main>
+<script defer src="vendor/clipper.js"></script>
 <script type="module" src="js/app.js"></script>
 <script type="module" src="js/clasificacion.js"></script>
 </body>

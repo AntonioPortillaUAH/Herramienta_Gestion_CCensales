@@ -11,9 +11,8 @@ const trazo = anillos => anillos.map(a => {
   return `M${puntos.join("L")}Z`;
 }).join("");
 
-// Devuelve dibujar(zonas). Zona: {anillos, color, texto, recorte}; `recorte` son los
-// anillos que limitan la zona, si los suyos se salen.
-export function crearMapa(caja, titulo) {
+// Zona: {codigo, anillos, color, texto}. `alPulsar` recibe el código de la zona pulsada.
+export function crearMapa(caja, titulo, alPulsar) {
   const svg = crear("svg", {role: "img", "aria-labelledby": titulo});
   const globo = Object.assign(document.createElement("div"), {className: "globo", hidden: true});
   const botones = Object.assign(document.createElement("div"), {className: "zoom"});
@@ -55,36 +54,49 @@ export function crearMapa(caja, titulo) {
     e.preventDefault();
     ampliar(e.deltaY > 0 ? 1.25 : 0.8, posicion(e));
   }, {passive: false});
-  svg.onpointerdown = e => { arrastre = posicion(e); svg.setPointerCapture(e.pointerId); senalar(e); };
-  svg.onpointerup = svg.onpointercancel = () => { arrastre = null; };
+  let pulsado = null;
+  svg.onpointerdown = e => {
+    arrastre = posicion(e); pulsado = {x: e.clientX, y: e.clientY};
+    svg.setPointerCapture(e.pointerId); senalar(e);
+  };
+  svg.onpointercancel = () => { arrastre = null; };
+  svg.onpointerup = e => {
+    arrastre = null;
+    if (!alPulsar || Math.hypot(e.clientX - pulsado.x, e.clientY - pulsado.y) > 4) return;
+    const p = document.elementFromPoint(e.clientX, e.clientY);
+    if (p?.codigo && svg.contains(p)) alPulsar(p.codigo);
+  };
   svg.onpointerleave = ocultar;
   svg.onpointermove = e => {
     if (!arrastre) return senalar(e);
     const p = posicion(e);
-    if (e.movementX || e.movementY) ocultar();
+    if (Math.hypot(e.clientX - pulsado.x, e.clientY - pulsado.y) > 4) ocultar();
     encuadrar([vista[0] + arrastre.x - p.x, vista[1] + arrastre.y - p.y, vista[2], vista[3]]);
   };
 
-  return zonas => {
+  function dibujar(zonas, conservarVista = false) {
     const limites = [Infinity, Infinity, -Infinity, -Infinity];
-    for (const {anillos, recorte} of zonas)
-      for (const a of recorte ?? anillos)
+    for (const {anillos} of zonas)
+      for (const a of anillos)
         for (let i = 0; i < a.length; i += 2) {
           limites[0] = Math.min(limites[0], a[i]); limites[2] = Math.max(limites[2], a[i]);
           limites[1] = Math.min(limites[1], -a[i + 1]); limites[3] = Math.max(limites[3], -a[i + 1]);
         }
     ocultar();
-    svg.replaceChildren(...zonas.flatMap(({anillos, color, texto, recorte}, i) => {
-      const p = crear("path", {d: trazo(anillos), fill: color});
-      p.texto = texto;
-      if (!recorte) return [p];
-      const id = `${caja.id}-recorte-${i}`, r = crear("clipPath", {id});
-      r.append(crear("path", {d: trazo(recorte), "clip-rule": "evenodd"}));
-      p.setAttribute("clip-path", `url(#${id})`);
-      return [r, p];
-    }));
+    svg.replaceChildren(...zonas.map(({codigo, anillos, color, texto}) =>
+      Object.assign(crear("path", {d: trazo(anillos), fill: color}), {codigo, texto})));
     const [x, y, x2, y2] = limites, w = x2 - x, h = y2 - y;
     todo = [x - w * .02, y - h * .02, w * 1.04, h * 1.04];
-    encuadrar(todo);
-  };
+    if (!conservarVista) encuadrar(todo);
+  }
+
+  // Resalta las zonas elegidas y las pone encima para que se vea todo su contorno.
+  function marcar(codigos) {
+    for (const p of [...svg.children]) {
+      const elegida = codigos.has(p.codigo);
+      p.classList.toggle("elegida", elegida);
+      if (elegida) svg.append(p);
+    }
+  }
+  return {dibujar, marcar};
 }
