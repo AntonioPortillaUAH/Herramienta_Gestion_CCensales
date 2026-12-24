@@ -4,7 +4,7 @@ import {leerJson} from "./datos.js";
 import {partes} from "./division.js";
 import {crearMapa} from "./mapa.js";
 import {comun, restar} from "./poligonos.js";
-import {ofrecerDivision} from "./union.js";
+import {recibirSecciones} from "./union.js";
 
 const $ = id => document.getElementById(id);
 const COLORES = {Urbano: "#c9c9c9", Suburbano: "#257de0", Mixto: "#f47230", Rural: "#00b894", "Sin datos": "#ffffff"};
@@ -99,7 +99,7 @@ $("ejecutar").onclick = async () => {
     const [edificios] = $("edificios").files, [parcelas] = $("parcelas").files;
     if (!edificios || !parcelas) throw new Error("Selecciona el fichero de edificios y el de parcelas.");
     $("resultado-suelo").hidden = $("division").hidden = $("resultado-division").hidden = true;
-    ofrecerDivision(null);
+    recibirSecciones(null);
     $("progreso").value = 0; $("progreso").hidden = false;
     estado.textContent = "Procesando…";
     const datos = await analizarMunicipio(parcelas, edificios);
@@ -155,8 +155,15 @@ function mostrar({nombre, anio}, secciones) {
 // Una sección mixta sin parcelas de los dos tipos no se puede dividir.
 const divisible = s => s.clase === "Mixto" && s.division;
 
+// Pasa las secciones a la pestaña de unión.
+function enviarAUnion(secciones) {
+  recibirSecciones({nombre: anterior.nombre, anio: anterior.anio, zonas: secciones.map(
+    ({codigo, anillos, poblacion, km2}) => ({codigo, anillos, poblacion, km2, densidad: poblacion === null ? null : poblacion / km2}))});
+}
+
 function prepararDivision() {
   const mixtas = clasificadas.filter(divisible);
+  if (!mixtas.length) enviarAUnion(clasificadas);   // No hay nada que dividir.
   $("division").hidden = !mixtas.length;
   $("estado-division").textContent = "";
   const suma = campo => mixtas.reduce((t, s) => t + s.medidas[campo], 0), viviendas = suma("viviendas");
@@ -175,7 +182,7 @@ $("dividir").onclick = () => {
   const valido = p >= 0 && p <= 100;
   $("estado-division").textContent = valido ? "" : "Indica un porcentaje entre 0 y 100.";
   $("resultado-division").hidden = !valido;
-  if (!valido) return;
+  if (!valido) return recibirSecciones(null);
 
   const NOMBRES = {_urb: "Parte urbana", _rur: "Parte rural"};
   const divididas = [], enteras = [], zonas = [];
@@ -201,6 +208,5 @@ $("dividir").onclick = () => {
   rellenarTabla("cuerpo-division", divididas.map(x =>
     [x.codigo, [x.nombre, x.color], cifra(x.poblacion), cifra(x.km2, 4), cifra(x.densidad, 1)]));
   mapaDivision.dibujar(zonas);
-  ofrecerDivision({nombre: anterior.nombre, anio: anterior.anio, zonas: [...enteras, ...divididas].map(
-    ({codigo, anillos, poblacion, km2}) => ({codigo, anillos, poblacion, km2, densidad: poblacion === null ? null : poblacion / km2}))});
+  enviarAUnion([...enteras, ...divididas]);
 };

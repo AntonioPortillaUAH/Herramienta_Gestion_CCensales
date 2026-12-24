@@ -30,10 +30,10 @@ Las calles, los caminos y los cauces se asignan a la parte de la parcela más ce
 ## Unión de secciones
 
 La tercera pestaña muestra un mapa de densidad en 10 tramos, de azul (más baja) a rojo
-(más alta), y permite unir secciones contiguas elegidas a mano. Las secciones salen de
-un municipio o del resultado de la clasificación, con las mixtas divididas. Dos
-secciones son contiguas si comparten al menos 10 m de límite. Las uniones no se guardan
-al cerrar la página.
+(más alta), y permite unir secciones contiguas elegidas a mano. Usa el
+resultado de la pestaña anterior, con las secciones mixtas divididas en `_urb` y `_rur`.
+Dos secciones son contiguas si comparten al menos 10 m de límite. Las uniones se pierden
+al repetir la división o al cerrar la página.
 
 ## Publicación en GitHub Pages
 

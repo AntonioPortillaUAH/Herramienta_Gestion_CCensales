@@ -1,7 +1,5 @@
 // Pestaña «Unión de secciones»: mapa de densidad y unión de secciones contiguas.
 import {COLORES_CALOR, colorCalor, crearEscala} from "./calor.js";
-import {crearBuscador} from "./censo.js";
-import {leerJson, leerMunicipio} from "./datos.js";
 import {crearMapa} from "./mapa.js";
 import {sonContiguas, unir} from "./poligonos.js";
 
@@ -9,7 +7,7 @@ const $ = id => document.getElementById(id);
 const numero = (x, decimales = 0) => x === null ? "—" : x.toLocaleString("es-ES",
   {useGrouping: "always", minimumFractionDigits: decimales, maximumFractionDigits: decimales});
 
-let zonas = [], cortes = [], division = null, indice, contador = 0;
+let zonas = [], cortes = [], contador = 0;
 const elegidas = new Set();
 const mapa = crearMapa($("mapa-union"), "titulo-union", alternar);
 
@@ -18,38 +16,12 @@ function avisar(id, texto, error = false) {
   $(id).classList.toggle("error", error);
 }
 
-// --- Origen de las secciones ---
-
-// La pestaña de clasificación ofrece aquí su resultado, con las secciones mixtas divididas.
-export function ofrecerDivision(datos) {
-  division = datos;
-  $("usar-division").hidden = !datos;
-  if (datos) $("usar-division").textContent = `Usar ${datos.nombre} con las secciones mixtas divididas`;
+// Recibe el resultado de la pestaña de clasificación, o null si deja de ser válido.
+export function recibirSecciones(datos) {
+  $("sin-secciones").hidden = !!datos;
+  $("resultado-union").hidden = !datos;
+  if (datos) mostrar(datos);
 }
-$("usar-division").onclick = () => { avisar("estado-union", ""); mostrar(division); };
-
-async function ejecutar(tarea) {
-  $("mostrar-union").disabled = true;
-  avisar("estado-union", "Cargando…");
-  try { avisar("estado-union", await tarea() ?? ""); }
-  catch (e) { avisar("estado-union", e.message, true); }
-  finally { $("mostrar-union").disabled = false; }
-}
-const cargar = codigo => ejecutar(async () => { mostrar(await leerMunicipio(codigo, indice)); });
-
-$("mostrar-union").onclick = () => ejecutar(async () => {
-  $("candidatos-union").hidden = true;
-  indice ??= await leerJson("datos/indice");
-  const {exacta, candidatos} = crearBuscador(indice)($("municipio-union").value);
-  if (!candidatos.length) throw new Error("No se ha encontrado el municipio.");
-  if (exacta && candidatos.length === 1) return void mostrar(await leerMunicipio(candidatos[0].codigo, indice));
-  $("candidatos-union").replaceChildren(new Option("Elige un municipio", ""),
-    ...candidatos.map(c => new Option(`${c.nombre} (${c.provincia}, ${c.codigo})`, c.codigo)));
-  $("candidatos-union").hidden = false;
-  return "Hay varios municipios posibles.";
-});
-$("municipio-union").onkeydown = e => { if (e.key === "Enter") $("mostrar-union").click(); };
-$("candidatos-union").onchange = e => { if (e.target.value) cargar(e.target.value); };
 
 // --- Mapa y tabla ---
 
@@ -66,7 +38,6 @@ function mostrar(datos) {
       : `${numero(cortes[i - 1])}–${numero(cortes[i])}`;
     return e;
   }));
-  $("resultado-union").hidden = false;
   actualizar(false);
 }
 

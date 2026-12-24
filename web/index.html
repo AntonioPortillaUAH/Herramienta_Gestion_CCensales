@@ -21,7 +21,7 @@ button:disabled { opacity: .5; cursor: default; }
 .nota { color: var(--gris); font-size: .9rem; margin: 4px 0; }
 #mensaje:not(:empty) { margin-top: 16px; padding: 10px 14px; border-radius: 6px; background: #e8f0f8; }
 #mensaje.error { background: #fdeaea; }
-#mensaje.error, #estado-suelo.error, #estado-division, #estado-union.error, #seleccion.error { color: #8c1d1d; }
+#mensaje.error, #estado-suelo.error, #estado-division, #seleccion.error { color: #8c1d1d; }
 .tabla { overflow: auto; max-height: 480px; margin-top: 12px; }
 table { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums; }
 th, td { padding: 6px 10px; text-align: left; border-bottom: 1px solid var(--borde); white-space: nowrap; }
@@ -48,7 +48,6 @@ progress { width: 220px; }
 .escala { display: grid; grid-template-columns: repeat(auto-fit, minmax(80px, 1fr)); gap: 2px; margin: 8px 0; font-size: .8rem; text-align: center; font-variant-numeric: tabular-nums; }
 .escala span::before { content: ""; display: block; height: 14px; background: var(--c); }
 td.union { white-space: normal; }
-input[type=text] { font: inherit; padding: 6px 10px; min-width: 240px; border: 1px solid var(--borde); border-radius: 6px; }
 button.sec { background: #fff; color: var(--azul); }
 .zoom { position: absolute; top: 8px; right: 8px; display: flex; gap: 4px; }
 .zoom button { padding: 4px 12px; background: #fff; color: var(--azul); }
@@ -133,14 +132,8 @@ button.sec { background: #fff; color: var(--azul); }
 
 <div id="panel-union" role="tabpanel" aria-labelledby="pestana-union" hidden>
 <p class="nota">Une secciones contiguas de densidad similar. Pulsa en el mapa o en la tabla las que quieras unir.</p>
-<section>
-  <div class="fila">
-    <label for="municipio-union">Municipio</label><input type="text" id="municipio-union" placeholder="Nombre o código INE">
-    <button id="mostrar-union">Mostrar mapa</button>
-    <select id="candidatos-union" aria-label="Municipios encontrados" hidden></select>
-    <button id="usar-division" class="sec" hidden></button>
-  </div>
-  <p id="estado-union" class="nota" role="status"></p>
+<section id="sin-secciones">
+  <p>Primero, clasifica las secciones y divide las mixtas en la pestaña «Clasificación del suelo».</p>
 </section>
 
 <section id="resultado-union" hidden>
