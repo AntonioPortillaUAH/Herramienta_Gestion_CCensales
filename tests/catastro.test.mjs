@@ -4,6 +4,7 @@ import {readFileSync} from "node:fs";
 import test from "node:test";
 import {deflateRawSync} from "node:zlib";
 import {analizar, clase, descodificar, porcentajeUrbano, tipoSuelo} from "../web/js/catastro.js";
+import {dividir, partes} from "../web/js/division.js";
 import {areaComun, cambiarHuso, contiene, preparar, puntoInterior} from "../web/js/geometria.js";
 
 const cuadro = (x, y, l) => [x, y, x + l, y, x + l, y + l, x, y + l];
@@ -96,7 +97,28 @@ test("proceso completo", async () => {
   assert.deepEqual([a.codigo, b.codigo], ["2800501001", "2800501002"]);
   cerca(a.medidas.urbano, 800); cerca(a.medidas.rustico, 200); cerca(b.medidas.rustico, 200);
   cerca(porcentajeUrbano(a.medidas), 80);
+  assert.ok(a.division.proporcion > 0.3 && a.division.proporcion < 0.7);
+  assert.equal(b.division, null);
   assert.deepEqual([a.medidas.viviendas, a.medidas.bajaDensidad, b.medidas.viviendas], [13, 1, 0]);
+});
+
+test("división en parte urbana y rural", () => {
+  // Dos manzanas separadas por una calle; una franja sin parcela las separa del campo.
+  const forma = preparar([cuadro(1000, 2000, 400)]);
+  const franja = (x, ancho) => preparar([[x, 2000, x + ancho, 2000, x + ancho, 2400, x, 2400]]);
+  const d = dividir(forma, [franja(1000, 80), franja(1100, 80)], [franja(1220, 180)]);
+  cerca(d.proporcion, 0.5, 0.01);                       // La calle es urbana y la franja se reparte.
+  cerca(areaComun(preparar(d.anillos), forma), 80000, 800);
+  assert.equal(dividir(forma, [franja(1000, 80)], []), null);
+});
+
+test("reparto de población y superficie", () => {
+  const s = {codigo: "2800501001", poblacion: 1001, km2: 2, division: {proporcion: 0.25}};
+  const [u, r] = partes(s, 90);
+  assert.deepEqual([u.codigo, u.poblacion, u.km2, u.densidad], ["2800501001_urb", 901, 0.5, 1802]);
+  assert.deepEqual([r.codigo, r.poblacion, r.km2], ["2800501001_rur", 100, 1.5]);
+  for (let p = 0; p <= 100; p += 0.5) assert.equal(partes(s, p)[0].poblacion + partes(s, p)[1].poblacion, 1001);
+  assert.equal(partes({...s, poblacion: null}, 50)[1].poblacion, null);
 });
 
 test("ficheros equivocados", async () => {

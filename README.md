@@ -23,6 +23,10 @@ Navarra.
 Una vivienda es de baja densidad si está en un edificio de hasta 3 plantas y le
 corresponden al menos 100 m² de parcela. Las calles y los caminos no cuentan como suelo.
 
+Después se puede dividir cada sección mixta en una parte urbana (`_urb`) y otra rural
+(`_rur`). La población se reparte con el porcentaje que se introduce, igual para todas.
+Las calles, los caminos y los cauces se asignan a la parte de la parcela más cercana.
+
 ## Publicación en GitHub Pages
 
 1. En el repositorio, **Settings → Pages → Build and deployment → Source**, elige

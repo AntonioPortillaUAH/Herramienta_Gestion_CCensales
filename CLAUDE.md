@@ -22,7 +22,8 @@ censales, los códigos, la población, la superficie (km²) y la densidad.
 - **Clasificación del suelo:** pestaña de la web que clasifica las secciones de un
   municipio con los ZIP del Catastro que aporta el usuario. Se calcula en su
   navegador. `js/catastro.js`, lectura y reglas; `js/geometria.js`, cálculo;
-  `js/proceso.js`, ejecución en segundo plano; `js/clasificacion.js`, interfaz.
+  `js/division.js`, división de las mixtas en `_urb` y `_rur`; `js/proceso.js`,
+  ejecución en segundo plano; `js/mapa.js`, mapas; `js/clasificacion.js`, interfaz.
   `geometria.py` genera los límites de `web/secciones/`.
 - **Web:** `web/`, estática, para GitHub Pages: no puede haber código de servidor.
   `js/censo.js`, búsqueda y consulta; `js/excel.js`, libro de Excel; `js/app.js`,

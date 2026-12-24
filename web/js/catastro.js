@@ -1,4 +1,5 @@
 // Lectura de las descargas INSPIRE del Catastro y clasificación de las secciones.
+import {dividir} from "./division.js";
 import {areaComun, cajasSeTocan, cambiarHuso, contiene, orientar, preparar, puntoInterior} from "./geometria.js";
 
 const PLANTAS_MAX = 3;         // Vivienda de baja densidad: edificio de hasta 3 plantas...
@@ -178,6 +179,17 @@ export async function analizar({ficheroParcelas, ficheroEdificios, leerSecciones
       if (cajasSeTocan(forma.caja, s.forma.caja)) s.medidas[tipo] += Math.max(0, areaComun(forma, s.forma));
   }
 
+  const deTipo = tipo => parcelas.filter(p => tipoSuelo(p.referencia) === tipo).map(p => p.forma);
+  const urbanas = deTipo("urbano"), rusticas = deTipo("rustico");
+  for (const s of datos) {
+    const d = s.medidas.urbano && s.medidas.rustico ? dividir(s.forma, urbanas, rusticas) : null;
+    s.division = d && {...d, anillos: d.anillos.map(a => {
+      const r = [];
+      for (let i = 0; i < a.length; i += 2) r.push(...cambiarHuso(a[i], a[i + 1], huso, HUSO_INE).map(v => Math.round(v * 10) / 10));
+      return r;
+    })};
+  }
+
   const plantas = new Map();
   for await (const gml of recorrer(ficheroEdificios, gmlPartes, "</bu-ext2d:BuildingPart>")) {
     const referencia = identificador(gml).split("_part")[0];
@@ -195,6 +207,6 @@ export async function analizar({ficheroParcelas, ficheroEdificios, leerSecciones
     if ((plantas.get(referencia) ?? 0) <= PLANTAS_MAX
         && (areaParcela.get(referencia) ?? forma.area) / viviendas >= PARCELA_MIN) s.medidas.bajaDensidad += viviendas;
   }
-  return {municipio, anio, secciones: datos.map(({codigo, anillos, medidas}) => ({codigo, anillos, medidas}))
+  return {municipio, anio, secciones: datos.map(({codigo, anillos, medidas, division}) => ({codigo, anillos, medidas, division}))
     .sort((a, b) => a.codigo < b.codigo ? -1 : 1)};
 }

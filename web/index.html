@@ -21,7 +21,7 @@ button:disabled { opacity: .5; cursor: default; }
 .nota { color: var(--gris); font-size: .9rem; margin: 4px 0; }
 #mensaje:not(:empty) { margin-top: 16px; padding: 10px 14px; border-radius: 6px; background: #e8f0f8; }
 #mensaje.error { background: #fdeaea; }
-#mensaje.error, #estado-suelo.error { color: #8c1d1d; }
+#mensaje.error, #estado-suelo.error, #estado-division { color: #8c1d1d; }
 .tabla { overflow: auto; max-height: 480px; margin-top: 12px; }
 table { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums; }
 th, td { padding: 6px 10px; text-align: left; border-bottom: 1px solid var(--borde); white-space: nowrap; }
@@ -46,7 +46,7 @@ progress { width: 220px; }
 .mapa path.activa { stroke: #191919; stroke-width: 2; }
 .zoom { position: absolute; top: 8px; right: 8px; display: flex; gap: 4px; }
 .zoom button { padding: 4px 12px; background: #fff; color: var(--azul); }
-#globo { position: absolute; pointer-events: none; padding: 8px 10px; background: #fff; border: 1px solid var(--borde); border-radius: 6px; box-shadow: 0 2px 8px #0002; font-size: .9rem; white-space: pre-line; }
+.globo { position: absolute; pointer-events: none; padding: 8px 10px; background: #fff; border: 1px solid var(--borde); border-radius: 6px; box-shadow: 0 2px 8px #0002; font-size: .9rem; white-space: pre-line; }
 [hidden] { display: none !important; }
 </style>
 </head>
@@ -102,13 +102,25 @@ progress { width: 220px; }
 
 <section id="resultado-suelo" hidden>
   <h2 id="titulo-suelo"></h2>
-  <div class="leyenda" id="leyenda"></div>
-  <div class="mapa" id="mapa">
-    <svg id="svg" role="img" aria-labelledby="titulo-suelo"></svg>
-    <div class="zoom"><button id="acercar" aria-label="Acercar">+</button><button id="alejar" aria-label="Alejar">−</button><button id="encuadrar">Todo</button></div>
-    <div id="globo" hidden></div>
-  </div>
+  <div class="leyenda" id="leyenda-suelo"></div>
+  <div class="mapa" id="mapa-suelo"></div>
   <div class="tabla"><table><thead><tr><th>Código</th><th>Clase</th><th class="num">Suelo urbano</th><th class="num">Población</th><th class="num">Viviendas</th><th class="num">Baja densidad</th></tr></thead><tbody id="cuerpo-suelo"></tbody></table></div>
+</section>
+
+<section id="division" hidden>
+  <h2>División de las secciones mixtas</h2>
+  <p class="nota">Cada sección mixta se divide en una parte urbana (_urb) y otra rural (_rur). El porcentaje se aplica a todas.</p>
+  <div class="fila">
+    <label for="poblacion-urbana">Población en la parte urbana</label><span><input type="number" id="poblacion-urbana" min="0" max="100" step="any"> %</span>
+    <span id="poblacion-rural"></span><button id="dividir">Dividir</button><span id="estado-division" class="error" role="status"></span>
+  </div>
+  <p class="nota" id="referencia"></p>
+  <div id="resultado-division" hidden>
+    <h2 id="titulo-division"></h2>
+    <div class="leyenda" id="leyenda-division"></div>
+    <div class="mapa" id="mapa-division"></div>
+    <div class="tabla"><table><thead><tr><th>Código</th><th>Parte</th><th class="num">Población</th><th class="num">km²</th><th class="num">Densidad (hab./km²)</th></tr></thead><tbody id="cuerpo-division"></tbody></table></div>
+  </div>
 </section>
 </div>
 </main>
