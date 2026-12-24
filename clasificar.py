@@ -10,13 +10,16 @@ El Catastro refleja la situación actual: debe usarse el seccionado más recient
 """
 import csv
 import io
+import json
 import re
 import sys
 import zipfile
 from collections import defaultdict
+from pathlib import Path
 
 RURAL_MAX = 0.10       # Suelo urbano por debajo del cual la sección es rural
 URBANO_MIN = 0.90      # Suelo urbano por encima del cual es urbana o suburbana
+HABITANTES_MIN = 5000  # Municipio con casco urbano: ver clase()
 PLANTAS_MAX = 3        # Vivienda de baja densidad: edificio de hasta 3 plantas...
 PARCELA_MIN = 100      # ...con al menos 100 m² de parcela por vivienda
 
@@ -35,13 +38,18 @@ def tipo_suelo(referencia):
     return "via" if int(m[1]) >= 9000 else "rustico"
 
 
-def clase(urbano, rustico, viviendas, baja_densidad):
-    """`urbano` y `rustico` son superficies de parcelas; las calles no cuentan."""
+def clase(urbano, rustico, viviendas, baja_densidad, en_rustico, habitantes_municipio):
+    """`urbano` y `rustico` son superficies de parcelas; las calles no cuentan.
+
+    Una sección casi toda rústica es mixta, y no rural, si la mayoría de sus
+    viviendas está en suelo urbano y el municipio supera los 5000 habitantes.
+    """
     if not urbano + rustico:
         return "Sin datos"
     proporcion = urbano / (urbano + rustico)
     if proporcion < RURAL_MAX:
-        return "Rural"
+        en_casco = viviendas and en_rustico / viviendas < 0.5
+        return "Mixto" if en_casco and habitantes_municipio > HABITANTES_MIN else "Rural"
     if proporcion <= URBANO_MIN:
         return "Mixto"
     return "Suburbano" if viviendas and baja_densidad / viviendas > 0.5 else "Urbano"
@@ -124,10 +132,17 @@ def medir(secciones, ruta_parcelas, ruta_edificios):
     return medidas
 
 
-def fila(codigo, m):
+def habitantes(municipio):
+    """Población más reciente del municipio, según los datos de la web."""
+    ruta = Path(__file__).resolve().parent / "web" / "datos" / f"{municipio[:2]}.json"
+    return json.loads(ruta.read_text(encoding="utf-8"))[municipio]["total"][0]
+
+
+def fila(codigo, m, habitantes_municipio):
     urbano, rustico, viviendas = m["urbano"], m["rustico"], m["viviendas"]
     return dict(zip(CAMPOS, [
-        codigo, clase(urbano, rustico, viviendas, m["baja"]),
+        codigo, clase(urbano, rustico, viviendas, m["baja"],
+                      m["viviendas_en_rustico"], habitantes_municipio),
         round(100 * urbano / (urbano + rustico), 1) if urbano + rustico else "",
         round(urbano / 1e4, 1), round(rustico / 1e4, 1), int(viviendas), int(m["viviendas_en_rustico"]),
         round(100 * m["baja"] / viviendas, 1) if viviendas else "",
@@ -137,10 +152,11 @@ def fila(codigo, m):
 def main():
     municipio, parcelas, edificios, seccionado, salida = sys.argv[1:]
     medidas = medir(leer_secciones(seccionado, municipio), parcelas, edificios)
+    poblacion = habitantes(municipio)
     with open(salida, "w", encoding="utf-8", newline="") as f:
         w = csv.DictWriter(f, CAMPOS, delimiter=";", lineterminator="\n")
         w.writeheader()
-        w.writerows(fila(c, medidas[c]) for c in sorted(medidas))
+        w.writerows(fila(c, medidas[c], poblacion) for c in sorted(medidas))
 
 
 if __name__ == "__main__":
