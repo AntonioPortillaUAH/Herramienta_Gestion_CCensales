@@ -17,6 +17,7 @@ from collections import defaultdict
 from datetime import datetime, timezone
 from pathlib import Path
 
+import geometria
 import superficies
 
 URL_CSV = "https://www.ine.es/jaxiT3/files/t/es/csv_bdsc/65032.csv?nocab=1"
@@ -133,6 +134,7 @@ def main():
             with urllib.request.urlopen(URL_CSV, timeout=120) as r, open(ruta, "wb") as f:
                 shutil.copyfileobj(r, f)
             resultado = generar(ruta)
+    geometria.actualizar(max(superficies.leer()))
     print("Municipios: {}. Años: {}".format(*resultado))
 
 

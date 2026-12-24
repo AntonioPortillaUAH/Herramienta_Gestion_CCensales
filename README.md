@@ -4,6 +4,25 @@ Web que, a partir de una lista de municipios, muestra sus secciones censales con
 los códigos, la población, la superficie y la densidad, y las descarga en Excel. Funciona por completo en el
 navegador: los municipios que se consultan no se envían a ningún servidor.
 
+## Clasificación del suelo
+
+La segunda pestaña clasifica las secciones de un municipio en urbanas, suburbanas,
+mixtas o rurales. Necesita dos ficheros ZIP de la
+[Dirección General del Catastro](https://www.catastro.hacienda.gob.es/webinspire/index.html):
+edificios (`A.ES.SDGC.BU.*.zip`) y parcelas (`A.ES.SDGC.CP.*.zip`). Se procesan en el
+navegador y no se envían a ningún servidor. El Catastro no incluye el País Vasco ni
+Navarra.
+
+| Clase | Criterio (los porcentajes se eligen en la pestaña) |
+|---|---|
+| Rural | Suelo urbano por debajo del mínimo |
+| Mixto | Suelo urbano entre el mínimo y el máximo; o por debajo del mínimo, si la mayoría de las viviendas está en suelo urbano y el municipio supera los 5000 habitantes |
+| Suburbano | Suelo urbano por encima del máximo y más de la mitad de las viviendas de baja densidad |
+| Urbano | Suelo urbano por encima del máximo, en los demás casos |
+
+Una vivienda es de baja densidad si está en un edificio de hasta 3 plantas y le
+corresponden al menos 100 m² de parcela. Las calles y los caminos no cuentan como suelo.
+
 ## Publicación en GitHub Pages
 
 1. En el repositorio, **Settings → Pages → Build and deployment → Source**, elige
@@ -56,7 +75,7 @@ python -m pytest
 ```
 
 ```bash
-node --test tests/web.test.mjs
+node --test tests/*.test.mjs
 ```
 
 La web incluye [ExcelJS](https://github.com/exceljs/exceljs) 4.4.0 (licencia MIT).

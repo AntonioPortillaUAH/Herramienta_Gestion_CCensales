@@ -19,13 +19,16 @@ censales, los códigos, la población, la superficie (km²) y la densidad.
   descarga y genera los JSON de `web/datos/`, que se guardan en Git.
 - **Superficies:** `superficies.py` las mide sobre la cartografía del INE de cada año
   y las guarda en `superficies.csv` (m²).
-- **Clasificación (piloto):** `clasificar.py` clasifica las secciones de un municipio en
-  urbanas, suburbanas, mixtas o rurales con datos del Catastro. No está en la web.
+- **Clasificación del suelo:** pestaña de la web que clasifica las secciones de un
+  municipio con los ZIP del Catastro que aporta el usuario. Se calcula en su
+  navegador. `js/catastro.js`, lectura y reglas; `js/geometria.js`, cálculo;
+  `js/proceso.js`, ejecución en segundo plano; `js/clasificacion.js`, interfaz.
+  `geometria.py` genera los límites de `web/secciones/`.
 - **Web:** `web/`, estática, para GitHub Pages: no puede haber código de servidor.
   `js/censo.js`, búsqueda y consulta; `js/excel.js`, libro de Excel; `js/app.js`,
-  interfaz.
+  interfaz de la consulta.
 - **Publicación:** `.github/workflows/publicar.yml`, al subir a `main`.
-- **Pruebas:** `python -m pytest` y `node --test tests/web.test.mjs`
+- **Pruebas:** `python -m pytest` y `node --test tests/*.test.mjs`
 - Los códigos se tratan siempre como texto, para conservar los ceros iniciales.
 
 ## 2. Estilo

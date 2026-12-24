@@ -20,18 +20,45 @@ button:disabled { opacity: .5; cursor: default; }
 .fila { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; margin-top: 8px; }
 .nota { color: var(--gris); font-size: .9rem; margin: 4px 0; }
 #mensaje:not(:empty) { margin-top: 16px; padding: 10px 14px; border-radius: 6px; background: #e8f0f8; }
-#mensaje.error { background: #fdeaea; color: #8c1d1d; }
+#mensaje.error { background: #fdeaea; }
+#mensaje.error, #estado-suelo.error { color: #8c1d1d; }
 .tabla { overflow: auto; max-height: 480px; margin-top: 12px; }
 table { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums; }
 th, td { padding: 6px 10px; text-align: left; border-bottom: 1px solid var(--borde); white-space: nowrap; }
 th { position: sticky; top: 0; background: #eaf0f6; }
 .num { text-align: right; }
+.pestanas { display: flex; gap: 4px; margin-top: 16px; border-bottom: 1px solid var(--borde); }
+.pestanas button { background: none; color: var(--gris); border: 0; border-bottom: 3px solid transparent; border-radius: 0; }
+.pestanas button[aria-selected=true] { color: var(--azul); border-color: var(--azul); font-weight: 600; }
+.pestanas button:focus-visible { outline-offset: -2px; }
+input[type=number] { font: inherit; width: 5em; padding: 6px; border: 1px solid var(--borde); border-radius: 6px; }
+.ficheros { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px; margin: 12px 0; }
+.fichero { display: block; padding: 14px; border: 2px dashed var(--borde); border-radius: 8px; }
+.fichero.encima { border-color: var(--azul); background: #eaf0f6; }
+.fichero input { display: block; width: 100%; margin-top: 8px; font: inherit; font-weight: 400; }
+.fichero .nota { display: block; font-weight: 400; }
+progress { width: 220px; }
+.leyenda { display: flex; flex-wrap: wrap; gap: 6px 18px; margin: 8px 0; }
+.leyenda span::before, td.clase::before { content: ""; display: inline-block; width: 12px; height: 12px; margin-right: 6px; border-radius: 2px; background: var(--c); }
+.mapa { position: relative; margin-top: 8px; }
+.mapa svg { display: block; width: 100%; height: min(70vh, 560px); background: #fff; border: 1px solid var(--borde); border-radius: 6px; cursor: grab; touch-action: none; }
+.mapa path { stroke: #fff; stroke-width: 1; vector-effect: non-scaling-stroke; fill-rule: evenodd; }
+.mapa path.activa { stroke: #191919; stroke-width: 2; }
+.zoom { position: absolute; top: 8px; right: 8px; display: flex; gap: 4px; }
+.zoom button { padding: 4px 12px; background: #fff; color: var(--azul); }
+#globo { position: absolute; pointer-events: none; padding: 8px 10px; background: #fff; border: 1px solid var(--borde); border-radius: 6px; box-shadow: 0 2px 8px #0002; font-size: .9rem; white-space: pre-line; }
 [hidden] { display: none !important; }
 </style>
 </head>
 <body>
 <main>
 <h1>Gestión de Códigos Censales</h1>
+<div class="pestanas" role="tablist">
+  <button role="tab" id="pestana-consulta" aria-controls="panel-consulta" aria-selected="true">Secciones censales</button>
+  <button role="tab" id="pestana-suelo" aria-controls="panel-suelo" aria-selected="false" tabindex="-1">Clasificación del suelo</button>
+</div>
+
+<div id="panel-consulta" role="tabpanel" aria-labelledby="pestana-consulta">
 <p class="nota">Secciones censales y población por municipio. Fuente: INE, Censo Anual de Población.</p>
 <p id="estado" class="nota"></p>
 <div id="mensaje" role="status" aria-live="polite"></div>
@@ -53,7 +80,39 @@ th { position: sticky; top: 0; background: #eaf0f6; }
   <div class="fila"><h2 id="titulo"></h2><button id="excel">Descargar Excel</button></div>
   <div class="tabla"><table><thead><tr><th>Municipio</th><th>Distrito</th><th>Sección</th><th>Código</th><th class="num">Población</th><th class="num">km²</th><th class="num">Densidad (hab./km²)</th></tr></thead><tbody id="cuerpo"></tbody></table></div>
 </section>
+</div>
+
+<div id="panel-suelo" role="tabpanel" aria-labelledby="pestana-suelo" hidden>
+<p class="nota">Clasifica las secciones censales de un municipio en urbanas, suburbanas, mixtas o rurales. Los ficheros se procesan en este ordenador: no se envían a ningún servidor.</p>
+<section>
+  <h2>Suelo urbano para considerar mixta una sección</h2>
+  <div class="fila">
+    <label for="minimo">Desde</label><span><input type="number" id="minimo" min="0" max="100" step="any" value="10"> %</span>
+    <label for="maximo">hasta</label><span><input type="number" id="maximo" min="0" max="100" step="any" value="90"> %</span>
+  </div>
+  <p class="nota" id="explicacion"></p>
+  <h2>Ficheros del Catastro</h2>
+  <div class="ficheros">
+    <label class="fichero">Edificios<span class="nota">A.ES.SDGC.BU.*.zip</span><input type="file" id="edificios" accept=".zip"></label>
+    <label class="fichero">Parcelas<span class="nota">A.ES.SDGC.CP.*.zip</span><input type="file" id="parcelas" accept=".zip"></label>
+  </div>
+  <p class="nota">Descarga por municipio en la <a href="https://www.catastro.hacienda.gob.es/webinspire/index.html" target="_blank" rel="noopener">web del Catastro</a>. No incluye el País Vasco ni Navarra.</p>
+  <div class="fila"><button id="ejecutar">Ejecutar</button><progress id="progreso" max="100" value="0" hidden></progress><span id="estado-suelo" role="status" aria-live="polite"></span></div>
+</section>
+
+<section id="resultado-suelo" hidden>
+  <h2 id="titulo-suelo"></h2>
+  <div class="leyenda" id="leyenda"></div>
+  <div class="mapa" id="mapa">
+    <svg id="svg" role="img" aria-labelledby="titulo-suelo"></svg>
+    <div class="zoom"><button id="acercar" aria-label="Acercar">+</button><button id="alejar" aria-label="Alejar">−</button><button id="encuadrar">Todo</button></div>
+    <div id="globo" hidden></div>
+  </div>
+  <div class="tabla"><table><thead><tr><th>Código</th><th>Clase</th><th class="num">Suelo urbano</th><th class="num">Población</th><th class="num">Viviendas</th><th class="num">Baja densidad</th></tr></thead><tbody id="cuerpo-suelo"></tbody></table></div>
+</section>
+</div>
 </main>
 <script type="module" src="js/app.js"></script>
+<script type="module" src="js/clasificacion.js"></script>
 </body>
 </html>

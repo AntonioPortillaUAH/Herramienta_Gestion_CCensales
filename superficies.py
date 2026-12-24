@@ -11,6 +11,7 @@ import tempfile
 import urllib.error
 import urllib.request
 import zipfile
+from contextlib import contextmanager
 from pathlib import Path
 
 URL_ZIP = "https://www.ine.es/prodyser/cartografia/seccionado_{}.zip"
@@ -44,18 +45,25 @@ def medir(ruta_zip):
     return {codigo: round(area) for codigo, area in resultado.items()}
 
 
-def descargar(anio):
-    """Mide la cartografía de un año. Devuelve None si el INE no la ha publicado."""
+@contextmanager
+def cartografia(anio):
+    """Descarga la cartografía de un año. Da None si el INE no la ha publicado."""
     with tempfile.TemporaryDirectory() as tmp:
         ruta = Path(tmp) / "seccionado.zip"
         try:
             with urllib.request.urlopen(URL_ZIP.format(anio), timeout=120) as r, open(ruta, "wb") as f:
                 shutil.copyfileobj(r, f)
         except urllib.error.HTTPError as e:
-            if e.code == 404:
-                return None
-            raise
-        return medir(ruta)
+            if e.code != 404:
+                raise
+            ruta = None
+        yield ruta
+
+
+def descargar(anio):
+    """Mide la cartografía de un año. Devuelve None si el INE no la ha publicado."""
+    with cartografia(anio) as ruta:
+        return ruta and medir(ruta)
 
 
 def leer(fichero=FICHERO):
